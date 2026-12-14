@@ -2,6 +2,7 @@
 const vscode = require('vscode');
 const path = require('node:path');
 const core = require('./core');
+const { registerProjects } = require('./projects');
 const busy = new Set();
 let output;
 let api;
@@ -180,9 +181,17 @@ async function openRemote(ctx) {
   await vscode.env.openExternal(vscode.Uri.parse(core.remoteWebUrl(url)));
 }
 
-function activate(extensionContext) {
+async function activate(extensionContext) {
   output = vscode.window.createOutputChannel('1С: Git');
   extensionContext.subscriptions.push(output);
+  const legacy = vscode.extensions.getExtension('alpha-soft-local.one-c-metadata-git');
+  if (legacy) {
+    await vscode.commands.executeCommand('setContext', 'oneCGit.menuEnabled', false);
+    void vscode.window.showWarningMessage('Старая локальная сборка «1С: Git» ещё загружена. Перезагрузите окно после её удаления, чтобы убрать дубли меню.', 'Перезагрузить окно').then(choice => {
+      if (choice) void vscode.commands.executeCommand('workbench.action.reloadWindow');
+    });
+    return;
+  }
   extensionContext.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('one-c-git', {
     provideTextDocumentContent: uri => documents.get(uri.toString()) || ''
   }));
@@ -207,6 +216,8 @@ function activate(extensionContext) {
       }
     }));
   }
+  registerProjects(vscode, extensionContext, gitApi, output);
+  await vscode.commands.executeCommand('setContext', 'oneCGit.menuEnabled', true);
   output.appendLine(`1С: Git ${extensionContext.extension.packageJSON.version}: меню подключено к дереву 1C: Platform Tools.`);
 }
 
