@@ -50,8 +50,9 @@ async function resolveContext(node, executable = 'git') {
   if (!node || !['main', 'extension'].includes(node.sourceKind) || typeof node.metadataRootAbs !== 'string') {
     throw new Error('Нажмите правой кнопкой на конфигурацию или расширение в дереве «1С: Метаданные».');
   }
-  const metadataRoot = path.resolve(node.metadataRootAbs);
-  const repo = (await git(metadataRoot, ['rev-parse', '--show-toplevel'], executable)).trim();
+  // Git expands junctions and Windows 8.3 paths; compare the same canonical paths.
+  const metadataRoot = await fs.realpath(path.resolve(node.metadataRootAbs));
+  const repo = await fs.realpath((await git(metadataRoot, ['rev-parse', '--show-toplevel'], executable)).trim());
   let project = metadataRoot;
   // EDT stores metadata in <project>/src; include its .project and .settings as well.
   for (let cursor = metadataRoot; isWithin(repo, cursor); cursor = path.dirname(cursor)) {

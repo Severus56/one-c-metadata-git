@@ -46,6 +46,17 @@ test('EDT project scope includes project settings, but not neighbouring projects
   assert.deepEqual((await core.changes(ctx)).map(x => x.path), ['Расширение [1]/.project']);
 });
 
+test('repository opened through a junction or symlink resolves to its canonical project', async t => {
+  const { repo, ctx } = await fixture(t);
+  const alias = repo + '-alias';
+  await fs.symlink(repo, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  t.after(() => fs.unlink(alias));
+  const viaAlias = await core.resolveContext({ sourceKind: 'extension', label: 'Alias', metadataRootAbs: path.join(alias, 'Расширение [1]', 'src') });
+  assert.equal(viaAlias.repo, ctx.repo);
+  assert.equal(viaAlias.project, ctx.project);
+  assert.equal(viaAlias.scope, 'Расширение [1]');
+});
+
 test('project-only commit keeps other staged files and handles add/delete/rename', async t => {
   const { repo, ctx } = await fixture(t);
   const other = 'Основная/src/Module.bsl';

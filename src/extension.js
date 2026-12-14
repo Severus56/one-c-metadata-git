@@ -207,7 +207,7 @@ function activate(extensionContext) {
       }
     }));
   }
-  output.appendLine('1С: Git 0.1.0: меню подключено к дереву 1C: Platform Tools.');
+  output.appendLine(`1С: Git ${extensionContext.extension.packageJSON.version}: меню подключено к дереву 1C: Platform Tools.`);
 }
 
 module.exports = { activate };
