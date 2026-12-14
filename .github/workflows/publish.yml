@@ -1,0 +1,27 @@
+name: Publish to Visual Studio Marketplace
+
+# Only an explicit manual run publishes. Pushing code does not publish an extension.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run publish:check
+      - run: npm run check
+      - run: npm test
+      - run: npx --no-install vsce publish --oidc
+
