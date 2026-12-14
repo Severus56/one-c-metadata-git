@@ -31,7 +31,9 @@ function git(cwd, args, executable = 'git') {
     }, (error, stdout, stderr) => {
       if (error) {
         const detail = stderr.trim() || stdout.trim() || error.message;
-        reject(new Error(detail));
+        const failure = new Error(detail);
+        failure.exitCode = error.code;
+        reject(failure);
       } else resolve(stdout);
     });
   });

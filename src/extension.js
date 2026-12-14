@@ -3,6 +3,7 @@ const vscode = require('vscode');
 const path = require('node:path');
 const core = require('./core');
 const { registerProjects } = require('./projects');
+const { getPushState, sendBranch } = require('./push');
 const busy = new Set();
 let output;
 let api;
@@ -32,8 +33,8 @@ async function apiRepo(ctx) {
   return repo;
 }
 
-async function remoteFor(repo) {
-  const remotes = repo.state.remotes;
+async function remoteFor(repo, writableOnly = false) {
+  const remotes = repo.state.remotes.filter(remote => !writableOnly || !remote.isReadOnly);
   if (!remotes.length) throw new Error('В репозитории не настроен remote.');
   if (remotes.length === 1) return remotes[0];
   const choice = await vscode.window.showQuickPick(remotes.map(remote => ({ label: remote.name, remote })), {
@@ -124,7 +125,7 @@ async function createBranch(ctx) {
   if (!name) return;
   await core.ensureClean(ctx);
   await (await apiRepo(ctx)).createBranch(name, true);
-  vscode.window.showInformationMessage(`Репозиторий переключён на ${name}.`);
+  void vscode.window.showInformationMessage(`Ветка ${name} создана локально. Для первой отправки выберите «Опубликовать ветку (первый push)…» в меню групповой разработки.`);
 }
 
 async function checkout(ctx) {
@@ -140,15 +141,24 @@ async function checkout(ctx) {
 }
 
 async function push(ctx) {
-  if (!ctx.branch) throw new Error('Сначала переключитесь на именованную ветку.');
+  const state = await getPushState(ctx);
+  if (!state.upstream) return publishBranch(ctx);
   const repo = await apiRepo(ctx);
-  const remote = await remoteFor(repo);
+  const target = { ...state.upstream, setUpstream: false };
+  const name = target.ref.slice('refs/heads/'.length);
+  if (!await confirmRepository(ctx, `Отправить ${ctx.branch} → ${target.remote}/${name}`)) return;
+  await sendBranch(ctx, repo, target);
+  vscode.window.showInformationMessage(`Ветка ${ctx.branch} отправлена в ${target.remote}/${name}.`);
+}
+
+async function publishBranch(ctx) {
+  await getPushState(ctx);
+  const repo = await apiRepo(ctx);
+  const remote = await remoteFor(repo, true);
   if (!remote) return;
-  if (!await confirmRepository(ctx, `Отправить ${ctx.branch} в ${remote.name}`)) return;
-  if ((await core.git(ctx.repo, ['branch', '--show-current'], ctx.executable)).trim() !== ctx.branch) throw new Error('Текущая ветка изменилась. Повторите push.');
-  // Use VS Code Git's existing authentication, never store passwords/tokens here.
-  await repo.push(remote.name, ctx.branch, true);
-  vscode.window.showInformationMessage(`Ветка ${ctx.branch} отправлена в ${remote.name}.`);
+  if (!await confirmRepository(ctx, `Опубликовать ${ctx.branch} → ${remote.name}/${ctx.branch}`)) return;
+  await sendBranch(ctx, repo, { remote: remote.name, ref: `refs/heads/${ctx.branch}`, setUpstream: true });
+  vscode.window.showInformationMessage(`Ветка опубликована: ${remote.name}/${ctx.branch}. Upstream настроен.`);
 }
 
 async function fetch(ctx) {
@@ -195,7 +205,7 @@ async function activate(extensionContext) {
   extensionContext.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('one-c-git', {
     provideTextDocumentContent: uri => documents.get(uri.toString()) || ''
   }));
-  for (const [name, handler] of Object.entries({ changes: showChanges, commit, history, status, createBranch, checkout, push, fetch, pull, openRemote })) {
+  for (const [name, handler] of Object.entries({ changes: showChanges, commit, history, status, createBranch, checkout, publishBranch, push, fetch, pull, openRemote })) {
     extensionContext.subscriptions.push(vscode.commands.registerCommand(`oneCGit.${name}`, async node => {
       let ctx;
       try {
