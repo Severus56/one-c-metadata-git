@@ -3,19 +3,45 @@
   "displayName": "1С: Git в дереве метаданных",
   "description": "Групповая разработка в существующем дереве 1C: Platform Tools: изменения, история, коммиты проекта и Git-ветки.",
   "version": "0.1.0",
-  "publisher": "alpha-soft-local",
+  "publisher": "severus56",
   "preview": true,
-  "repository": { "type": "git", "url": "https://github.com/Severus56/one-c-metadata-git.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Severus56/one-c-metadata-git.git"
+  },
   "homepage": "https://github.com/Severus56/one-c-metadata-git#readme",
-  "bugs": { "url": "https://github.com/Severus56/one-c-metadata-git/issues" },
-  "keywords": ["1c", "bsl", "git", "gitlab", "edt", "metadata"],
+  "bugs": {
+    "url": "https://github.com/Severus56/one-c-metadata-git/issues"
+  },
+  "keywords": [
+    "1c",
+    "bsl",
+    "git",
+    "gitlab",
+    "edt",
+    "metadata"
+  ],
   "license": "MIT",
-  "engines": { "vscode": "^1.125.0" },
+  "engines": {
+    "vscode": "^1.125.0"
+  },
   "main": "./src/extension.js",
-  "extensionKind": ["workspace"],
-  "extensionDependencies": ["yellow-hammer.1c-platform-tools", "vscode.git"],
-  "capabilities": { "untrustedWorkspaces": { "supported": false } },
-  "categories": ["SCM Providers", "Other"],
+  "extensionKind": [
+    "workspace"
+  ],
+  "extensionDependencies": [
+    "yellow-hammer.1c-platform-tools",
+    "vscode.git"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
   "scripts": {
     "check": "node --check src/core.js && node --check src/extension.js",
     "test": "node --test test/core.test.js",
@@ -23,40 +49,125 @@
     "publisher:set": "node scripts/set-publisher.js",
     "publish:check": "node scripts/check-publisher.js"
   },
-  "devDependencies": { "@vscode/vsce": "4.1.1" },
-  "files": ["src/**", "README.md", "CHANGELOG.md", "LICENSE"],
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1"
+  },
+  "files": [
+    "src/**",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "contributes": {
     "commands": [
-      { "command": "oneCGit.changes", "title": "Изменения выбранного проекта", "category": "1С: Git" },
-      { "command": "oneCGit.commit", "title": "Фиксировать изменения проекта…", "category": "1С: Git" },
-      { "command": "oneCGit.history", "title": "История выбранного проекта", "category": "1С: Git" },
-      { "command": "oneCGit.status", "title": "Ветка и состояние репозитория", "category": "1С: Git" },
-      { "command": "oneCGit.createBranch", "title": "Создать ветку репозитория…", "category": "1С: Git" },
-      { "command": "oneCGit.checkout", "title": "Переключить ветку репозитория…", "category": "1С: Git" },
-      { "command": "oneCGit.push", "title": "Отправить (push) репозиторий…", "category": "1С: Git" },
-      { "command": "oneCGit.fetch", "title": "Получить (fetch) репозиторий", "category": "1С: Git" },
-      { "command": "oneCGit.pull", "title": "Получить и слить (pull, fast-forward) репозиторий…", "category": "1С: Git" },
-      { "command": "oneCGit.openRemote", "title": "Открыть проект в GitLab / Git-сервере", "category": "1С: Git" }
+      {
+        "command": "oneCGit.changes",
+        "title": "Изменения выбранного проекта",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.commit",
+        "title": "Фиксировать изменения проекта…",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.history",
+        "title": "История выбранного проекта",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.status",
+        "title": "Ветка и состояние репозитория",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.createBranch",
+        "title": "Создать ветку репозитория…",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.checkout",
+        "title": "Переключить ветку репозитория…",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.push",
+        "title": "Отправить (push) репозиторий…",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.fetch",
+        "title": "Получить (fetch) репозиторий",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.pull",
+        "title": "Получить и слить (pull, fast-forward) репозиторий…",
+        "category": "1С: Git"
+      },
+      {
+        "command": "oneCGit.openRemote",
+        "title": "Открыть проект в GitLab / Git-сервере",
+        "category": "1С: Git"
+      }
     ],
-    "submenus": [{ "id": "oneCGit.team", "label": "Групповая разработка" }],
+    "submenus": [
+      {
+        "id": "oneCGit.team",
+        "label": "Групповая разработка"
+      }
+    ],
     "menus": {
-      "view/item/context": [{
-        "submenu": "oneCGit.team",
-        "when": "view == 1c-platform-tools-metadata-tree && viewItem =~ /(^| )(metadataMainRoot|metadataExtensionRoot)( |$)/",
-        "group": "6_git@1"
-      }],
+      "view/item/context": [
+        {
+          "submenu": "oneCGit.team",
+          "when": "view == 1c-platform-tools-metadata-tree && viewItem =~ /(^| )(metadataMainRoot|metadataExtensionRoot)( |$)/",
+          "group": "6_git@1"
+        }
+      ],
       "oneCGit.team": [
-        { "command": "oneCGit.changes", "group": "1_project@1" },
-        { "command": "oneCGit.commit", "group": "1_project@2" },
-        { "command": "oneCGit.history", "group": "1_project@3" },
-        { "command": "oneCGit.status", "group": "2_repository@1" },
-        { "command": "oneCGit.createBranch", "group": "3_branches@1" },
-        { "command": "oneCGit.checkout", "group": "3_branches@2" },
-        { "command": "oneCGit.push", "group": "4_sync@1" },
-        { "command": "oneCGit.fetch", "group": "4_sync@2" },
-        { "command": "oneCGit.pull", "group": "4_sync@3" },
-        { "command": "oneCGit.openRemote", "group": "5_remote@1" }
+        {
+          "command": "oneCGit.changes",
+          "group": "1_project@1"
+        },
+        {
+          "command": "oneCGit.commit",
+          "group": "1_project@2"
+        },
+        {
+          "command": "oneCGit.history",
+          "group": "1_project@3"
+        },
+        {
+          "command": "oneCGit.status",
+          "group": "2_repository@1"
+        },
+        {
+          "command": "oneCGit.createBranch",
+          "group": "3_branches@1"
+        },
+        {
+          "command": "oneCGit.checkout",
+          "group": "3_branches@2"
+        },
+        {
+          "command": "oneCGit.push",
+          "group": "4_sync@1"
+        },
+        {
+          "command": "oneCGit.fetch",
+          "group": "4_sync@2"
+        },
+        {
+          "command": "oneCGit.pull",
+          "group": "4_sync@3"
+        },
+        {
+          "command": "oneCGit.openRemote",
+          "group": "5_remote@1"
+        }
       ]
     }
   }
 }
+
