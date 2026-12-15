@@ -2,7 +2,7 @@
   "name": "one-c-metadata-git",
   "displayName": "1С: Git в дереве метаданных",
   "description": "Групповая разработка в существующем дереве 1C: Platform Tools: изменения, история, коммиты проекта и Git-ветки.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "severus56",
   "preview": true,
   "repository": {
@@ -43,7 +43,7 @@
     "Other"
   ],
   "scripts": {
-    "check": "node --check src/core.js && node --check src/extension.js && node --check src/projects.js && node --check src/push.js",
+    "check": "node --check src/core.js && node --check src/extension.js && node --check src/projects.js && node --check src/push.js && node --check src/status.js",
     "test": "node --test test/*.test.js",
     "package": "vsce package",
     "publisher:set": "node scripts/set-publisher.js",

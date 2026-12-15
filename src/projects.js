@@ -28,7 +28,7 @@ async function readSource(file) {
   } finally { await handle.close(); }
 }
 
-function registerProjects(vscode, extensionContext, getGitApi, output) {
+function registerProjects(vscode, extensionContext, getGitApi, output, updateStatus = () => {}) {
   const emitter = new vscode.EventEmitter();
   const subscriptions = [];
   const repositorySubscriptions = new Map();
@@ -114,6 +114,7 @@ function registerProjects(vscode, extensionContext, getGitApi, output) {
       });
       if (!disposed && currentGeneration === generation) {
         rows = next;
+        updateStatus(sources.flatMap((source, i) => contexts[i].error ? [] : [{ source, ctx: contexts[i], head: repositories.get(contexts[i].repo)?.state.HEAD }]));
         const valid = rows.filter(row => row.contextValue === 'oneCGitProject');
         view.message = repositories.size === 1 && valid.length
           ? `Общая ветка: ${valid[0].description}`
@@ -121,6 +122,7 @@ function registerProjects(vscode, extensionContext, getGitApi, output) {
         emitter.fire();
       }
     } catch (error) {
+      updateStatus([]);
       output.appendLine(`Ветки проектов: ${error.message}`);
       view.message = 'Не удалось прочитать проекты. Подробности — в журнале «1С: Git».';
     } finally { scanning = false; }

@@ -1,0 +1,59 @@
+'use strict';
+const path = require('node:path');
+const fs = require('node:fs/promises');
+
+function projectForFile(file, projects) {
+  return projects.filter(({ ctx }) => {
+    const relative = path.relative(ctx.project, file);
+    return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+  }).sort((a, b) => b.ctx.project.length - a.ctx.project.length)[0];
+}
+
+function registerStatus(vscode, extensionContext, output) {
+  const item = vscode.window.createStatusBarItem('oneCGit.activeProject', vscode.StatusBarAlignment.Right, 100);
+  item.name = '1С: проект и ветка';
+  item.command = 'oneCGit.activeProjectActions';
+  let projects = [];
+  let selected;
+  let generation = 0;
+  let disposed = false;
+  async function refresh() {
+    const current = ++generation;
+    selected = undefined;
+    item.hide();
+    const uri = vscode.window.activeTextEditor?.document.uri;
+    if (disposed || uri?.scheme !== 'file') return;
+    try {
+      const file = await fs.realpath(uri.fsPath);
+      if (disposed || current !== generation) return;
+      selected = projectForFile(file, projects);
+      if (!selected) return;
+      const { source, ctx, head } = selected;
+      const branch = head?.name || ctx.branch || (head?.commit ? `detached ${head.commit.slice(0, 8)}` : 'detached HEAD');
+      const plain = text => text.replace(/\$\(/g, '＄(').replace(/[\r\n\t]/g, ' ');
+      item.text = `${plain(source.label)} · $(git-branch) ${plain(branch)}`;
+      const upstream = head?.upstream ? `${head.upstream.remote}/${head.upstream.name}` : 'не настроен — ветку можно опубликовать';
+      item.tooltip = `${source.label}\nВетка: ${branch}\nUpstream: ${upstream}\nПроект: ${ctx.project}\nРепозиторий: ${ctx.repo}\nВетка общая для всех проектов этого репозитория.\nНажмите, чтобы открыть Git-действия.`;
+      item.accessibilityInformation = { label: `${source.label}, ветка ${branch}. Git-действия.` };
+      item.show();
+    } catch (error) {
+      if (!disposed && current === generation && error.code !== 'ENOENT') output.appendLine(`Индикатор ветки: ${error.message}`);
+    }
+  }
+  extensionContext.subscriptions.push(item,
+    vscode.window.onDidChangeActiveTextEditor(() => { void refresh(); }),
+    vscode.commands.registerCommand('oneCGit.activeProjectActions', async () => {
+      const project = selected;
+      if (!project) return;
+      const manifest = extensionContext.extension.packageJSON;
+      const commands = new Map(manifest.contributes.commands.map(command => [command.command, command.title]));
+      const choices = manifest.contributes.menus['oneCGit.team'].map(entry => ({ label: commands.get(entry.command), command: entry.command }));
+      const choice = await vscode.window.showQuickPick(choices, { title: `Git · ${project.source.label}`, placeHolder: 'Выберите действие' });
+      if (choice && !disposed) return vscode.commands.executeCommand(choice.command, project.source);
+    }),
+    { dispose() { disposed = true; generation++; selected = undefined; } }
+  );
+  return next => { projects = next; void refresh(); };
+}
+
+module.exports = { projectForFile, registerStatus };

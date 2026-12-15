@@ -106,7 +106,7 @@ for (const command of ['oneCGit.publishBranch', 'oneCGit.push']) {
     const extensionRequire = createRequire(extensionFile);
     const module = { exports: {} };
     vm.runInNewContext(await fs.readFile(extensionFile, 'utf8'), {
-      module, require: id => id === 'vscode' ? vscode : id === './projects' ? { registerProjects() {} } : extensionRequire(id),
+      module, require: id => id === 'vscode' ? vscode : id === './projects' ? { registerProjects() {} } : id === './status' ? { registerStatus: () => () => {} } : extensionRequire(id),
       console, Date, Set, Map
     }, { filename: extensionFile });
     const extensionContext = { subscriptions: [], extension: { packageJSON: { version: 'test' } } };

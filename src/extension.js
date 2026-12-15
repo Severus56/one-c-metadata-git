@@ -3,6 +3,7 @@ const vscode = require('vscode');
 const path = require('node:path');
 const core = require('./core');
 const { registerProjects } = require('./projects');
+const { registerStatus } = require('./status');
 const { getPushState, sendBranch } = require('./push');
 const busy = new Set();
 let output;
@@ -226,7 +227,8 @@ async function activate(extensionContext) {
       }
     }));
   }
-  registerProjects(vscode, extensionContext, gitApi, output);
+  const updateStatus = registerStatus(vscode, extensionContext, output);
+  registerProjects(vscode, extensionContext, gitApi, output, updateStatus);
   await vscode.commands.executeCommand('setContext', 'oneCGit.menuEnabled', true);
   output.appendLine(`1С: Git ${extensionContext.extension.packageJSON.version}: меню подключено к дереву 1C: Platform Tools.`);
 }
