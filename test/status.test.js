@@ -52,7 +52,7 @@ test('right status item follows active project, branch and upstream; clicks keep
       showQuickPick: () => new Promise(resolve => { resolveChoice = resolve; })
     },
     commands: {
-      registerCommand: (id, handler) => { click = handler; return disposable; },
+      registerCommand: (id, handler) => { if (id === 'oneCGit.activeProjectActions') click = handler; return disposable; },
       executeCommand: async (...args) => executions.push(args)
     }
   };
@@ -65,7 +65,7 @@ test('right status item follows active project, branch and upstream; clicks keep
   open(projects[1].file);
   await settle();
   assert.equal(item.visible, true);
-  assert.equal(item.text, 'УНФ · $(git-branch) main');
+  assert.equal(item.text, '1С: УНФ · $(git-branch) main');
   assert.match(item.tooltip, /Upstream: не настроен/);
   projects[1].head = { name: 'feature/payment', upstream: { remote: 'origin', name: 'feature/payment' } };
   update(projects);
@@ -75,19 +75,21 @@ test('right status item follows active project, branch and upstream; clicks keep
   const pendingClick = click();
   open(projects[0].file);
   await settle();
-  assert.match(item.text, /^База/);
+  assert.match(item.text, /^1С: База/);
   resolveChoice({ command: 'oneCGit.publishBranch' });
   await pendingClick;
   assert.deepEqual(executions[0], ['oneCGit.publishBranch', projects[1].source]);
   open(path.join(root, 'missing.bsl'));
   await settle();
-  assert.equal(item.visible, false);
+  assert.equal(item.visible, true);
+  assert.match(item.text, /откройте объект/);
   // Rapid editor changes must not let an older async path lookup restore stale text.
   open(projects[0].file);
   vscode.window.activeTextEditor = undefined;
   editorListener();
   await settle();
-  assert.equal(item.visible, false);
+  assert.equal(item.visible, true);
+  assert.match(item.text, /откройте объект/);
   projects[0].ctx.branch = '';
   projects[0].head = { commit: 'abcdef0123456789' };
   open(projects[0].file);
@@ -99,18 +101,28 @@ test('right status item follows active project, branch and upstream; clicks keep
   metadataUri = { scheme: 'file', fsPath: projects[1].file };
   metadataListener();
   await settle();
-  assert.match(item.text, /^УНФ/);
+  assert.match(item.text, /^1С: УНФ/);
   metadataUri = { scheme: 'file', fsPath: projects[0].file };
   metadataListener();
   await settle();
-  assert.match(item.text, /^База/);
+  assert.match(item.text, /^1С: База/);
   // The actual custom/diff tab wins over a stale text editor or bridge event.
   vscode.window.tabGroups.activeTabGroup.activeTab = { input: { uri: { scheme: 'file', fsPath: projects[1].file } } };
   tabListener();
   await settle();
-  assert.match(item.text, /^УНФ/);
+  assert.match(item.text, /^1С: УНФ/);
   vscode.window.tabGroups.activeTabGroup.activeTab = { input: { modified: { scheme: 'file', fsPath: projects[0].file } } };
   tabListener();
   await settle();
-  assert.match(item.text, /^База/);
+  assert.match(item.text, /^1С: База/);
+  vscode.window.tabGroups.activeTabGroup.activeTab = { input: { viewType: '1cMetadataObjectProperties' } };
+  metadataUri = undefined;
+  update.setBridgeState({ kind: 'reload', message: 'Сохраните изменения и перезагрузите окно.' });
+  await settle();
+  assert.match(item.text, /перезагрузите окно/);
+  assert.equal(item.visible, true);
+  update.setBridgeState({ kind: 'unsupported', message: 'Модули и XML работают.' });
+  await settle();
+  assert.match(item.text, /карточки не подключены/);
+  assert.match(item.tooltip, /Модули и XML работают/);
 });

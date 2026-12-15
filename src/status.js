@@ -18,10 +18,19 @@ function registerStatus(vscode, extensionContext, output) {
   let selected;
   let generation = 0;
   let disposed = false;
+  let bridgeState = { kind: platform?.getActiveMetadataUri ? 'ready' : 'checking' };
+  function showFallback() {
+    const descriptions = { checking: 'подключение карточек…', ready: 'откройте объект', reload: 'перезагрузите окно', unsupported: 'карточки не подключены' };
+    item.text = `$(git-branch) 1С: Git · ${descriptions[bridgeState.kind]}`;
+    item.tooltip = bridgeState.message || 'Откройте модуль или карточку объекта 1С. Нажмите для выбора проекта и Git-действий.';
+    item.accessibilityInformation = { label: item.tooltip };
+    item.show();
+  }
   async function refresh() {
     const current = ++generation;
     selected = undefined;
-    item.hide();
+    if (disposed) return;
+    showFallback();
     const tab = vscode.window.tabGroups?.activeTabGroup.activeTab;
     const uri = tab
       ? tab.input?.uri || tab.input?.modified || platform?.getActiveMetadataUri?.()
@@ -35,7 +44,7 @@ function registerStatus(vscode, extensionContext, output) {
       const { source, ctx, head } = selected;
       const branch = head?.name || ctx.branch || (head?.commit ? `detached ${head.commit.slice(0, 8)}` : 'detached HEAD');
       const plain = text => text.replace(/\$\(/g, '＄(').replace(/[\r\n\t]/g, ' ');
-      item.text = `${plain(source.label)} · $(git-branch) ${plain(branch)}`;
+      item.text = `1С: ${plain(source.label)} · $(git-branch) ${plain(branch)}`;
       const upstream = head?.upstream ? `${head.upstream.remote}/${head.upstream.name}` : 'не настроен — ветку можно опубликовать';
       item.tooltip = `${source.label}\nВетка: ${branch}\nUpstream: ${upstream}\nПроект: ${ctx.project}\nРепозиторий: ${ctx.repo}\nВетка общая для всех проектов этого репозитория.\nНажмите, чтобы открыть Git-действия.`;
       item.accessibilityInformation = { label: `${source.label}, ветка ${branch}. Git-действия.` };
@@ -47,8 +56,14 @@ function registerStatus(vscode, extensionContext, output) {
   extensionContext.subscriptions.push(item,
     vscode.window.onDidChangeActiveTextEditor(() => { void refresh(); }),
     vscode.commands.registerCommand('oneCGit.activeProjectActions', async () => {
-      const project = selected;
-      if (!project) return;
+      let project = selected;
+      if (!project) {
+        const choice = await vscode.window.showQuickPick(projects.map(entry => ({ label: entry.source.label, description: entry.ctx.branch, entry })), {
+          title: '1С: Git — выберите проект', placeHolder: bridgeState.message || 'Откройте модуль или выберите проект для Git-действия'
+        });
+        project = choice?.entry;
+      }
+      if (!project || disposed) return;
       const manifest = extensionContext.extension.packageJSON;
       const commands = new Map(manifest.contributes.commands.map(command => [command.command, command.title]));
       const choices = manifest.contributes.menus['oneCGit.team'].map(entry => ({ label: commands.get(entry.command), command: entry.command }));
@@ -57,6 +72,11 @@ function registerStatus(vscode, extensionContext, output) {
     }),
     { dispose() { disposed = true; generation++; selected = undefined; } }
   );
+  extensionContext.subscriptions.push(vscode.commands.registerCommand('oneCGit.showIndicator', async () => {
+    await refresh();
+    output.appendLine(`Индикатор: ${item.text}\n${item.tooltip}`);
+    void vscode.window.showInformationMessage(`Индикатор «${item.text.replace(/\$\([^)]+\)/g, '').trim()}» находится справа в нижней строке состояния. Если скрыт — включите «1С: проект и ветка» через правый клик на строке состояния.`);
+  }));
   if (vscode.window.tabGroups) {
     extensionContext.subscriptions.push(
       vscode.window.tabGroups.onDidChangeTabs(() => { void refresh(); }),
@@ -66,7 +86,10 @@ function registerStatus(vscode, extensionContext, output) {
   if (platform?.onDidChangeActiveMetadataUri) {
     extensionContext.subscriptions.push(platform.onDidChangeActiveMetadataUri(() => { void refresh(); }));
   }
-  return next => { projects = next; void refresh(); };
+  showFallback();
+  const update = next => { projects = next; void refresh(); };
+  update.setBridgeState = next => { bridgeState = next; void refresh(); };
+  return update;
 }
 
 module.exports = { projectForFile, registerStatus };
