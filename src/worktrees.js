@@ -60,11 +60,12 @@ async function createProjectWorktree(ctx, branch, options = {}) {
   if (core.isWithin(info.main, target)) throw new Error('Worktree должен находиться вне исходной рабочей папки.');
   const occupied = info.worktrees.find(entry => entry.branch === branch);
   if (occupied) {
-    // Re-opening exactly the worktree previously created for this project is safe.
+    // Branch renaming does not move its worktree. Identify our checkout by its
+    // project marker, rather than recomputing its path from the new branch name.
     const actual = await fs.realpath(occupied.path);
-    if (path.resolve(actual) === path.resolve(target)) {
-      const markerPath = (await core.git(actual, ['rev-parse', '--git-path', 'one-c-project.json'], ctx.executable)).trim();
-      const marker = JSON.parse(await fs.readFile(path.resolve(actual, markerPath), 'utf8'));
+    const markerPath = path.resolve(actual, (await core.git(actual, ['rev-parse', '--git-path', 'one-c-project.json'], ctx.executable)).trim());
+    if (await exists(markerPath)) {
+      const marker = JSON.parse(await fs.readFile(markerPath, 'utf8'));
       if (marker.scope === ctx.scope && marker.common === info.common) return result(actual, true);
     }
     throw new Error(`Ветка «${branch}» уже открыта в ${occupied.path}. Выберите другое имя ветки.`);

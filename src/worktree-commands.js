@@ -11,7 +11,7 @@ function worktreeCommands(vscode, output, options = {}) {
   async function createWorktree(ctx) {
     const branch = await vscode.window.showInputBox({
       title: `Отдельная ветка проекта «${ctx.label}» через worktree`,
-      value: `codex/extensions/${worktrees.slug(ctx.label)}`,
+      value: `extensions/${worktrees.slug(ctx.label)}`,
       prompt: `Из коммита ветки ${ctx.branch}. Можно указать существующую свободную локальную ветку.`,
       validateInput: async value => {
         try { await core.git(ctx.repo, ['check-ref-format', '--branch', value], ctx.executable); }
@@ -28,7 +28,7 @@ function worktreeCommands(vscode, output, options = {}) {
     const { projects } = await worktrees.discoverEdtProjects(ctx);
     const extensions = projects.filter(project => project.sourceKind === 'extension');
     if (!extensions.length) throw new Error('В репозитории не найдены расширения EDT.');
-    const selections = await vscode.window.showQuickPick(extensions.map(source => ({ label: source.label, description: `codex/extensions/${worktrees.slug(source.label)}`, source, picked: true })), {
+    const selections = await vscode.window.showQuickPick(extensions.map(source => ({ label: source.label, description: `extensions/${worktrees.slug(source.label)}`, source, picked: true })), {
       title: 'Отдельные worktree и ветки для расширений', canPickMany: true,
       placeHolder: 'Выберите расширения. Основная конфигурация останется в исходной рабочей папке.'
     });

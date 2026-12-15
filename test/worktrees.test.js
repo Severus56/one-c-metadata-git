@@ -38,9 +38,9 @@ async function fixture(t) {
 
 test('independent sparse worktrees share objects but keep files, commits, branches and push separate', async t => {
   const { dir, repo, root, ctx, sources } = await fixture(t);
-  const a = await createProjectWorktree(ctx, 'codex/unf', { root });
+  const a = await createProjectWorktree(ctx, 'extensions/unf', { root });
   const otherCtx = await core.resolveContext(sources[2]);
-  const b = await createProjectWorktree(otherCtx, 'codex/connection', { root });
+  const b = await createProjectWorktree(otherCtx, 'extensions/connection', { root });
   assert.equal((await core.git(repo, ['branch', '--show-current'])).trim(), 'main');
   assert.equal((await repositoryInfo({ repo: a.repo })).common, (await repositoryInfo({ repo: b.repo })).common);
   assert.equal(await core.git(repo, ['status', '--porcelain']), '');
@@ -61,40 +61,45 @@ test('independent sparse worktrees share objects but keep files, commits, branch
   await sendBranch(aCtx, {
     state: { remotes: [{ name: 'origin' }] },
     push: (name, refspec, upstream) => core.git(a.repo, ['push', ...(upstream ? ['-u'] : []), name, refspec]), status: async () => {}
-  }, { remote: 'origin', ref: 'refs/heads/codex/unf', setUpstream: true });
-  assert.equal((await core.git(remote, ['log', '-1', '--format=%s', 'refs/heads/codex/unf'])).trim(), 'Change УНФ');
-  const reopened = await createProjectWorktree(ctx, 'codex/unf', { root });
+  }, { remote: 'origin', ref: 'refs/heads/extensions/unf', setUpstream: true });
+  assert.equal((await core.git(remote, ['log', '-1', '--format=%s', 'refs/heads/extensions/unf'])).trim(), 'Change УНФ');
+  const reopened = await createProjectWorktree(ctx, 'extensions/unf', { root });
   assert.equal(reopened.reused, true);
   assert.equal(reopened.repo, a.repo);
+  await core.git(a.repo, ['branch', '-m', 'extensions/unf-renamed']);
+  const renamed = await createProjectWorktree(ctx, 'extensions/unf-renamed', { root });
+  assert.equal(renamed.reused, true);
+  assert.equal(renamed.repo, a.repo);
+  assert.equal(renamed.branch, 'extensions/unf-renamed');
 });
 
 test('composite EDT tree resolves each src junction to its actual worktree and can retarget one project', async t => {
   const { repo, root, ctx, sources } = await fixture(t);
-  const a = await createProjectWorktree(ctx, 'codex/unf', { root });
-  const b = await createProjectWorktree(await core.resolveContext(sources[2]), 'codex/connection', { root });
+  const a = await createProjectWorktree(ctx, 'extensions/unf', { root });
+  const b = await createProjectWorktree(await core.resolveContext(sources[2]), 'extensions/connection', { root });
   const view = await buildMetadataView(ctx, [a, b], { root });
   assert.equal(view.sources.length, 3);
   const contexts = await Promise.all(view.sources.map(source => core.resolveContext(source)));
-  assert.deepEqual(contexts.map(context => context.branch), ['main', 'codex/connection', 'codex/unf']);
+  assert.deepEqual(contexts.map(context => context.branch), ['main', 'extensions/connection', 'extensions/unf']);
   const unf = contexts.find(context => context.label === 'УНФ');
   assert.equal(unf.repo, a.repo);
   const reopened = await buildMetadataView(unf, [], { root });
   assert.equal(reopened.path, view.path);
   assert.equal(await fs.realpath(path.join(view.path, 'УНФ/src')), a.metadataRoot);
-  const next = await createProjectWorktree(ctx, 'codex/unf-second', { root });
+  const next = await createProjectWorktree(ctx, 'extensions/unf-second', { root });
   await buildMetadataView(ctx, [next], { root });
   assert.equal(await fs.realpath(path.join(view.path, 'УНФ/src')), next.metadataRoot);
   assert.equal(await fs.realpath(path.join(view.path, 'Связь/src')), b.metadataRoot);
   assert.equal(await core.git(repo, ['status', '--porcelain']), '');
   // The old worktree and its branch are preserved when another branch is opened.
-  assert.equal((await core.git(a.repo, ['branch', '--show-current'])).trim(), 'codex/unf');
+  assert.equal((await core.git(a.repo, ['branch', '--show-current'])).trim(), 'extensions/unf');
 });
 
 test('worktree safeguards refuse dirty sources, occupied branches and foreign facade directories', async t => {
   const { root, repo, ctx } = await fixture(t);
   await assert.rejects(() => createProjectWorktree(ctx, 'main', { root }), /уже открыта/);
   await fs.writeFile(path.join(ctx.project, 'src/Module.bsl'), 'uncommitted');
-  await assert.rejects(() => createProjectWorktree(ctx, 'codex/unf', { root }), /незакоммиченные/);
+  await assert.rejects(() => createProjectWorktree(ctx, 'extensions/unf', { root }), /незакоммиченные/);
   assert.equal(parseWorktrees(await core.git(repo, ['worktree', 'list', '--porcelain', '-z'])).length, 1);
   await fs.writeFile(path.join(ctx.project, 'src/Module.bsl'), 'initial\n');
   const view = await buildMetadataView(ctx, [], { root });
@@ -104,7 +109,7 @@ test('worktree safeguards refuse dirty sources, occupied branches and foreign fa
 
 test('project overview reads composite manifest without relying on search traversing junctions', async t => {
   const { root, ctx } = await fixture(t);
-  const a = await createProjectWorktree(ctx, 'codex/unf', { root });
+  const a = await createProjectWorktree(ctx, 'extensions/unf', { root });
   const view = await buildMetadataView(ctx, [a], { root });
   const noop = () => ({ dispose() {} });
   class Emitter { constructor() { this.event = noop; } fire() {} dispose() {} }
@@ -128,7 +133,7 @@ test('project overview reads composite manifest without relying on search traver
   t.after(() => extensionContext.subscriptions.forEach(sub => sub.dispose()));
   for (let i = 0; i < 160 && !last; i++) await new Promise(resolve => setTimeout(resolve, 25));
   assert.equal(last.length, 3);
-  assert.equal(provider.getChildren().find(row => row.label === 'УНФ').description, 'codex/unf');
+  assert.equal(provider.getChildren().find(row => row.label === 'УНФ').description, 'extensions/unf');
 });
 
 test('menu creates selected worktree and opens composite metadata workspace in a new window', async t => {
@@ -137,13 +142,13 @@ test('menu creates selected worktree and opens composite metadata workspace in a
   const vscode = {
     Uri: { file: fsPath => ({ fsPath, scheme: 'file' }) },
     commands: { executeCommand: async (...args) => { calls.push(args); } },
-    window: { showInputBox: async () => 'codex/from-menu' }
+    window: { showInputBox: async options => { assert.equal(options.value, 'extensions/УНФ'); return 'extensions/from-menu'; } }
   };
   await worktreeCommands(vscode, { appendLine() {} }, { root }).createWorktree(ctx);
   assert.equal(calls[0][0], 'vscode.openFolder');
   assert.deepEqual(calls[0][2], { forceNewWindow: true });
   const file = path.join(calls[0][1].fsPath, 'УНФ/src/Configuration/Configuration.mdo');
   const resolved = await core.resolveContext(await readSource(file));
-  assert.equal(resolved.branch, 'codex/from-menu');
+  assert.equal(resolved.branch, 'extensions/from-menu');
   assert.equal((await core.git(repo, ['branch', '--show-current'])).trim(), 'main');
 });
