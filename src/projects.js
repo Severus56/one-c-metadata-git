@@ -68,7 +68,22 @@ function registerProjects(vscode, extensionContext, getGitApi, output, updateSta
       const api = await getGitApi();
       if (rescanRequested) {
         rescanRequested = false;
-        const files = await vscode.workspace.findFiles('**/{Configuration.mdo,Configuration.xml}', '**/{.git,node_modules,oscript_modules,.metadata,build,out}/**', 2000);
+        const managedFiles = [];
+        const folders = vscode.workspace.workspaceFolders || [];
+        let managedFolders = 0;
+        for (const folder of folders) {
+          if (folder.uri.scheme !== 'file') continue;
+          try {
+            const manifest = JSON.parse(await fs.readFile(path.join(folder.uri.fsPath, '.one-c-git-view.json'), 'utf8'));
+            if (manifest.version !== 1 || !Array.isArray(manifest.roots)) continue;
+            managedFolders++;
+            for (const scope of manifest.roots) {
+              if (typeof scope !== 'string' || path.basename(scope) !== scope) continue;
+              managedFiles.push(vscode.Uri.file(path.join(folder.uri.fsPath, scope, 'src/Configuration/Configuration.mdo')));
+            }
+          } catch (error) { if (error.code !== 'ENOENT') output.appendLine(`Рабочая область worktree: ${error.message}`); }
+        }
+        const files = [...managedFiles, ...(managedFolders && managedFolders === folders.length ? [] : await vscode.workspace.findFiles('**/{Configuration.mdo,Configuration.xml}', '**/{.git,node_modules,oscript_modules,.metadata,build,out}/**', 2000))];
         const found = await Promise.all(files.filter(uri => uri.scheme === 'file').map(async uri => {
           try { return await readSource(uri.fsPath); }
           catch (error) { output.appendLine(`Ветки проектов: ${error.message}`); return undefined; }
@@ -107,7 +122,7 @@ function registerProjects(vscode, extensionContext, getGitApi, output, updateSta
           const branch = head?.name || ctx.branch || (head?.commit ? `detached ${head.commit.slice(0, 8)}` : 'detached HEAD');
           row.description = branch;
           row.contextValue = 'oneCGitProject';
-          row.tooltip = `${source.label}\nВетка: ${branch}\nРепозиторий: ${ctx.repo}\nПроект: ${ctx.project}\nВетка общая для всех проектов этого репозитория.`;
+          row.tooltip = `${source.label}\nВетка: ${branch}\nРабочая папка Git: ${ctx.repo}\nПроект: ${ctx.project}\nДругие worktree сохраняют свои ветки.`;
           row.resourceUri = vscode.Uri.file(ctx.project);
         }
         return row;

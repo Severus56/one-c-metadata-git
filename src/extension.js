@@ -6,6 +6,7 @@ const { registerProjects } = require('./projects');
 const { registerStatus } = require('./status');
 const { registerBridgeMaintenance } = require('./bridge-maintenance');
 const { getPushState, sendBranch } = require('./push');
+const { worktreeCommands } = require('./worktree-commands');
 const busy = new Set();
 let output;
 let api;
@@ -58,7 +59,7 @@ async function confirmRepository(ctx, action) {
   const button = action;
   return await vscode.window.showWarningMessage(
     `${action}: ${path.basename(ctx.repo)}, ветка ${ctx.branch || 'detached HEAD'}`,
-    { modal: true, detail: 'Операция относится ко всему репозиторию: основной конфигурации и всем расширениям в нём.' }, button
+    { modal: true, detail: 'Операция относится к ветке этой рабочей папки Git. Другие worktree сохраняют свои ветки.' }, button
   ) === button;
 }
 
@@ -207,7 +208,7 @@ async function activate(extensionContext) {
   extensionContext.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('one-c-git', {
     provideTextDocumentContent: uri => documents.get(uri.toString()) || ''
   }));
-  for (const [name, handler] of Object.entries({ changes: showChanges, commit, history, status, createBranch, checkout, publishBranch, push, fetch, pull, openRemote })) {
+  for (const [name, handler] of Object.entries({ changes: showChanges, commit, history, status, createBranch, checkout, publishBranch, push, fetch, pull, openRemote, ...worktreeCommands(vscode, output) })) {
     extensionContext.subscriptions.push(vscode.commands.registerCommand(`oneCGit.${name}`, async node => {
       let ctx;
       try {

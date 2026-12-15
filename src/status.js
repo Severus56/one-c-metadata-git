@@ -46,7 +46,7 @@ function registerStatus(vscode, extensionContext, output) {
       const plain = text => text.replace(/\$\(/g, '＄(').replace(/[\r\n\t]/g, ' ');
       item.text = `1С: ${plain(source.label)} · $(git-branch) ${plain(branch)}`;
       const upstream = head?.upstream ? `${head.upstream.remote}/${head.upstream.name}` : 'не настроен — ветку можно опубликовать';
-      item.tooltip = `${source.label}\nВетка: ${branch}\nUpstream: ${upstream}\nПроект: ${ctx.project}\nРепозиторий: ${ctx.repo}\nВетка общая для всех проектов этого репозитория.\nНажмите, чтобы открыть Git-действия.`;
+      item.tooltip = `${source.label}\nВетка: ${branch}\nUpstream: ${upstream}\nПроект: ${ctx.project}\nРабочая папка Git: ${ctx.repo}\nДругие worktree сохраняют свои ветки.\nНажмите, чтобы открыть Git-действия.`;
       item.accessibilityInformation = { label: `${source.label}, ветка ${branch}. Git-действия.` };
       item.show();
     } catch (error) {

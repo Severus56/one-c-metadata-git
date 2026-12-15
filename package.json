@@ -2,7 +2,7 @@
   "name": "one-c-metadata-git",
   "displayName": "1С: Git в дереве метаданных",
   "description": "Групповая разработка в существующем дереве 1C: Platform Tools: изменения, история, коммиты проекта и Git-ветки.",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "publisher": "severus56",
   "preview": true,
   "repository": {
@@ -43,7 +43,7 @@
     "Other"
   ],
   "scripts": {
-    "check": "node --check src/core.js && node --check src/extension.js && node --check src/projects.js && node --check src/push.js && node --check src/status.js && node --check src/bridge-maintenance.js && node --check scripts/platform-editor-bridge.js",
+    "check": "node --check src/core.js && node --check src/extension.js && node --check src/projects.js && node --check src/push.js && node --check src/status.js && node --check src/bridge-maintenance.js && node --check scripts/platform-editor-bridge.js && node --check src/worktrees.js && node --check src/worktree-commands.js",
     "test": "node --test test/*.test.js",
     "package": "vsce package",
     "publisher:set": "node scripts/set-publisher.js",
@@ -61,6 +61,9 @@
   ],
   "contributes": {
     "commands": [
+      { "command": "oneCGit.createWorktree", "title": "Создать отдельную ветку проекта (worktree)…", "category": "1С: Git" },
+      { "command": "oneCGit.splitWorktrees", "title": "Разнести расширения по worktree…", "category": "1С: Git" },
+      { "command": "oneCGit.openWorktreeView", "title": "Открыть рабочую область worktree", "category": "1С: Git" },
       {
         "command": "oneCGit.showIndicator",
         "title": "Показать индикатор проекта и ветки",
@@ -143,6 +146,9 @@
         }
       ],
       "oneCGit.team": [
+        { "command": "oneCGit.createWorktree", "group": "3_worktrees@1", "when": "oneCGit.menuEnabled" },
+        { "command": "oneCGit.splitWorktrees", "group": "3_worktrees@2", "when": "oneCGit.menuEnabled" },
+        { "command": "oneCGit.openWorktreeView", "group": "3_worktrees@3", "when": "oneCGit.menuEnabled" },
         {
           "command": "oneCGit.changes",
           "group": "1_project@1",
