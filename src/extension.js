@@ -7,6 +7,7 @@ const { registerStatus } = require('./status');
 const { registerBridgeMaintenance } = require('./bridge-maintenance');
 const { getPushState, sendBranch } = require('./push');
 const { worktreeCommands } = require('./worktree-commands');
+const { registerAgentIntegration } = require('./agent-integration');
 const busy = new Set();
 let output;
 let api;
@@ -231,9 +232,11 @@ async function activate(extensionContext) {
   }
   const updateStatus = registerStatus(vscode, extensionContext, output);
   registerBridgeMaintenance(vscode, extensionContext, output, updateStatus.setBridgeState);
-  registerProjects(vscode, extensionContext, gitApi, output, updateStatus);
+  const inventory = registerProjects(vscode, extensionContext, gitApi, output, updateStatus);
+  const agentApi = registerAgentIntegration(vscode, extensionContext, { inventory, gitApi, apiRepo, busy, output, showDocument: document });
   await vscode.commands.executeCommand('setContext', 'oneCGit.menuEnabled', true);
   output.appendLine(`1С: Git ${extensionContext.extension.packageJSON.version}: меню подключено к дереву 1C: Platform Tools.`);
+  return agentApi;
 }
 
 module.exports = { activate };

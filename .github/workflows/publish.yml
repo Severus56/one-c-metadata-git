@@ -23,5 +23,5 @@ jobs:
       - run: npm run publish:check
       - run: npm run check
       - run: npm test
-      - run: npx --no-install vsce publish --oidc
+      - run: npx --no-install vsce publish --no-dependencies --oidc
 

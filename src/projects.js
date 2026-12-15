@@ -39,6 +39,7 @@ function registerProjects(vscode, extensionContext, getGitApi, output, updateSta
   let scanning = false;
   let disposed = false;
   let rescanRequested = false;
+  let refreshPromise;
   const provider = {
     onDidChangeTreeData: emitter.event,
     getTreeItem: item => item,
@@ -59,7 +60,12 @@ function registerProjects(vscode, extensionContext, getGitApi, output, updateSta
     repositorySubscriptions.set(repository, repository.state.onDidChange(() => schedule()));
   }
 
-  async function refresh() {
+  function refresh() {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = refreshNow().finally(() => { refreshPromise = undefined; });
+    return refreshPromise;
+  }
+  async function refreshNow() {
     if (disposed) return;
     if (scanning) { schedule(); return; }
     scanning = true;
@@ -166,6 +172,12 @@ function registerProjects(vscode, extensionContext, getGitApi, output, updateSta
     for (const sub of repositorySubscriptions.values()) sub.dispose();
   } });
   schedule(true);
+  return { async getSources() {
+    if (!sources.length) rescanRequested = true;
+    await refresh();
+    if (rescanRequested) await refresh();
+    return sources.slice();
+  } };
 }
 
 module.exports = { metadataSource, readSource, registerProjects };
