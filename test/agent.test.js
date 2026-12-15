@@ -16,8 +16,9 @@ const { registerAgentIntegration } = require('../src/agent-integration');
 async function fixture(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'one-c-agents-'));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
-  const repo = path.join(dir, 'repo');
-  await fs.mkdir(repo);
+  const requestedRepo = path.join(dir, 'repo');
+  await fs.mkdir(requestedRepo);
+  const repo = await fs.realpath(requestedRepo);
   await core.git(repo, ['init', '-b', 'main']);
   for (const [key, value] of [['user.name', 'Test'], ['user.email', 'test@example.invalid'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) await core.git(repo, ['config', key, value]);
   const sources = [];

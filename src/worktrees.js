@@ -55,7 +55,9 @@ async function createProjectWorktree(ctx, branch, options = {}) {
   if ((await core.git(ctx.repo, ['branch', '--show-current'], ctx.executable)).trim() !== ctx.branch) throw new Error('Исходная ветка изменилась. Повторите команду.');
   await core.ensureClean(ctx);
   const info = await repositoryInfo(ctx);
-  const root = path.resolve(options.root || defaultRoot());
+  const requestedRoot = path.resolve(options.root || defaultRoot());
+  await fs.mkdir(requestedRoot, { recursive: true });
+  const root = await fs.realpath(requestedRoot);
   const target = path.join(root, `1c-${slug(ctx.label)}-${hash(`${info.common}\0${ctx.scope}\0${branch}`)}`, path.basename(info.main));
   if (core.isWithin(info.main, target)) throw new Error('Worktree должен находиться вне исходной рабочей папки.');
   const occupied = info.worktrees.find(entry => entry.branch === branch);
@@ -94,7 +96,9 @@ async function createProjectWorktree(ctx, branch, options = {}) {
 
 async function buildMetadataView(ctx, selections = [], options = {}) {
   const { info, projects } = await discoverEdtProjects(ctx);
-  const root = path.resolve(options.root || defaultRoot());
+  const requestedRoot = path.resolve(options.root || defaultRoot());
+  await fs.mkdir(requestedRoot, { recursive: true });
+  const root = await fs.realpath(requestedRoot);
   const lockKey = `${root}\0${info.id}`;
   const previous = viewLocks.get(lockKey) || Promise.resolve();
   let release;
