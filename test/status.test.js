@@ -27,16 +27,28 @@ test('right status item follows active project, branch and upstream; clicks keep
       ctx: { project: await fs.realpath(project), repo: root, branch: 'main' }, head: { name: 'main' }, file });
   }
   let editorListener;
+  let metadataListener;
+  let metadataUri;
+  let tabListener;
   let click;
   let resolveChoice;
   const executions = [];
   const disposable = { dispose() {} };
   const item = { visible: false, hide() { this.visible = false; }, show() { this.visible = true; }, dispose() {} };
   const vscode = {
+    extensions: { getExtension: () => ({ exports: {
+      getActiveMetadataUri: () => metadataUri,
+      onDidChangeActiveMetadataUri: fn => { metadataListener = fn; return disposable; }
+    } }) },
     StatusBarAlignment: { Right: 2 },
     window: {
       createStatusBarItem: (id, alignment) => { assert.equal(alignment, 2); return item; },
       onDidChangeActiveTextEditor: fn => { editorListener = fn; return disposable; },
+      tabGroups: {
+        activeTabGroup: {},
+        onDidChangeTabs: fn => { tabListener = fn; return disposable; },
+        onDidChangeTabGroups: () => disposable
+      },
       showQuickPick: () => new Promise(resolve => { resolveChoice = resolve; })
     },
     commands: {
@@ -81,4 +93,24 @@ test('right status item follows active project, branch and upstream; clicks keep
   open(projects[0].file);
   await settle();
   assert.match(item.text, /detached abcdef01/);
+  // Metadata property panels have no text editor and no URI in TabInputWebview.
+  vscode.window.activeTextEditor = undefined;
+  vscode.window.tabGroups.activeTabGroup.activeTab = { input: { viewType: '1cMetadataObjectProperties' } };
+  metadataUri = { scheme: 'file', fsPath: projects[1].file };
+  metadataListener();
+  await settle();
+  assert.match(item.text, /^УНФ/);
+  metadataUri = { scheme: 'file', fsPath: projects[0].file };
+  metadataListener();
+  await settle();
+  assert.match(item.text, /^База/);
+  // The actual custom/diff tab wins over a stale text editor or bridge event.
+  vscode.window.tabGroups.activeTabGroup.activeTab = { input: { uri: { scheme: 'file', fsPath: projects[1].file } } };
+  tabListener();
+  await settle();
+  assert.match(item.text, /^УНФ/);
+  vscode.window.tabGroups.activeTabGroup.activeTab = { input: { modified: { scheme: 'file', fsPath: projects[0].file } } };
+  tabListener();
+  await settle();
+  assert.match(item.text, /^База/);
 });

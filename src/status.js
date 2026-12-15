@@ -10,6 +10,7 @@ function projectForFile(file, projects) {
 }
 
 function registerStatus(vscode, extensionContext, output) {
+  const platform = vscode.extensions?.getExtension('yellow-hammer.1c-platform-tools')?.exports;
   const item = vscode.window.createStatusBarItem('oneCGit.activeProject', vscode.StatusBarAlignment.Right, 100);
   item.name = '1С: проект и ветка';
   item.command = 'oneCGit.activeProjectActions';
@@ -21,7 +22,10 @@ function registerStatus(vscode, extensionContext, output) {
     const current = ++generation;
     selected = undefined;
     item.hide();
-    const uri = vscode.window.activeTextEditor?.document.uri;
+    const tab = vscode.window.tabGroups?.activeTabGroup.activeTab;
+    const uri = tab
+      ? tab.input?.uri || tab.input?.modified || platform?.getActiveMetadataUri?.()
+      : vscode.window.activeTextEditor?.document.uri;
     if (disposed || uri?.scheme !== 'file') return;
     try {
       const file = await fs.realpath(uri.fsPath);
@@ -53,6 +57,15 @@ function registerStatus(vscode, extensionContext, output) {
     }),
     { dispose() { disposed = true; generation++; selected = undefined; } }
   );
+  if (vscode.window.tabGroups) {
+    extensionContext.subscriptions.push(
+      vscode.window.tabGroups.onDidChangeTabs(() => { void refresh(); }),
+      vscode.window.tabGroups.onDidChangeTabGroups(() => { void refresh(); })
+    );
+  }
+  if (platform?.onDidChangeActiveMetadataUri) {
+    extensionContext.subscriptions.push(platform.onDidChangeActiveMetadataUri(() => { void refresh(); }));
+  }
   return next => { projects = next; void refresh(); };
 }
 

@@ -2,7 +2,7 @@
   "name": "one-c-metadata-git",
   "displayName": "1С: Git в дереве метаданных",
   "description": "Групповая разработка в существующем дереве 1C: Platform Tools: изменения, история, коммиты проекта и Git-ветки.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "severus56",
   "preview": true,
   "repository": {
