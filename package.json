@@ -2,7 +2,7 @@
   "name": "one-c-metadata-git",
   "displayName": "1С: Git в дереве метаданных",
   "description": "Групповая разработка в существующем дереве 1C: Platform Tools: изменения, история, коммиты проекта и Git-ветки.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "severus56",
   "preview": true,
   "repository": {
@@ -47,7 +47,7 @@
     "build": "node scripts/build.js",
     "pretest": "npm run build",
     "vscode:prepublish": "npm run build",
-    "check": "node --check src/core.js && node --check src/extension.js && node --check src/projects.js && node --check src/push.js && node --check src/status.js && node --check src/bridge-maintenance.js && node --check scripts/platform-editor-bridge.js && node --check src/worktrees.js && node --check src/worktree-commands.js && node --check src/agent-tools.js && node --check src/agent-service.js && node --check src/agent-bridge.js && node --check src/agent-integration.js && node --check src/mcp-server.js && node --check scripts/build.js",
+    "check": "node --check src/core.js && node --check src/extension.js && node --check src/projects.js && node --check src/push.js && node --check src/status.js && node --check src/bridge-maintenance.js && node --check scripts/platform-editor-bridge.js && node --check src/worktrees.js && node --check src/worktree-commands.js && node --check src/hotfix.js && node --check src/agent-tools.js && node --check src/agent-service.js && node --check src/agent-bridge.js && node --check src/agent-integration.js && node --check src/mcp-server.js && node --check scripts/build.js",
     "test": "node --test test/*.test.js",
     "package": "vsce package --no-dependencies",
     "publisher:set": "node scripts/set-publisher.js",
@@ -71,6 +71,7 @@
   "contributes": {
     "mcpServerDefinitionProviders": [{ "id": "oneCGit.mcp", "label": "1С: Git MCP" }],
     "commands": [
+      { "command": "oneCGit.createHotfix", "title": "Создать hotfix от релизного тега (worktree)…", "category": "1С: Git" },
       { "command": "oneCGit.mcpConfig", "title": "Настройки подключения MCP для агентов", "category": "1С: Git" },
       {
         "command": "oneCGit.createWorktree",
@@ -169,6 +170,7 @@
         }
       ],
       "oneCGit.team": [
+        { "command": "oneCGit.createHotfix", "group": "3_worktrees@0", "when": "oneCGit.menuEnabled" },
         {
           "command": "oneCGit.createWorktree",
           "group": "3_worktrees@1",

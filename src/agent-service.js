@@ -4,6 +4,7 @@ const core = require('./core');
 const { parseCall } = require('./agent-tools');
 const worktrees = require('./worktrees');
 const { getPushState, sendBranch } = require('./push');
+const hotfix = require('./hotfix');
 
 const projectId = ctx => createHash('sha256').update(process.platform === 'win32' ? ctx.metadataRoot.toLowerCase() : ctx.metadataRoot).digest('hex').slice(0, 20);
 const limitOutput = value => ({ text: value.slice(0, 512 * 1024), truncated: value.length > 512 * 1024 });
@@ -75,6 +76,18 @@ function createAgentService({ getSources, getGitPath, apiRepo, openWorkspace, bu
       case 'history': return limitOutput(await core.git(ctx.repo, ['log', `-${args.limit}`, '--format=%H %aI %an%n%s', '--', ...core.scopeArgs(ctx.scope)], ctx.executable));
       case 'branches': return { branches: (await core.git(ctx.repo, ['for-each-ref', '--format=%(refname:short)', 'refs/heads/'], ctx.executable)).trim().split('\n').filter(Boolean), worktrees: (await worktrees.repositoryInfo(ctx)).worktrees };
       case 'worktrees': return { worktrees: (await worktrees.repositoryInfo(ctx)).worktrees };
+      case 'releases': return { releases: await hotfix.listReleases(ctx) };
+      case 'create_hotfix': {
+        const result = await hotfix.createHotfixWorktree(ctx, args.tag, args.branch, { ...worktreeOptions, expectedCommit: args.expectedTagCommit });
+        let selectedId;
+        for (const source of await hotfix.sourcesInHotfix(result)) {
+          const context = await core.resolveContext(source, ctx.executable);
+          const id = projectId(context);
+          created.set(id, source);
+          if (context.metadataRoot === result.metadataRoot) selectedId = id;
+        }
+        return { worktree: { ...result, projectId: selectedId }, workspace: result.repo };
+      }
       case 'commit': {
         const output = await core.commitProject(ctx, args.message);
         await (await apiRepo(ctx)).status();
@@ -138,6 +151,7 @@ function createAgentService({ getSources, getGitPath, apiRepo, openWorkspace, bu
         return { remote: remote.name, url: core.remoteWebUrl(remote.fetchUrl || remote.pushUrl || '') };
       }
       case 'open_workspace': {
+        if (await hotfix.hotfixMetadata(ctx)) { await openWorkspace(ctx.repo); return { workspace: ctx.repo, opened: true }; }
         const view = await worktrees.buildMetadataView(ctx, [], worktreeOptions);
         await openWorkspace(view.path); return { workspace: view.path, opened: true };
       }

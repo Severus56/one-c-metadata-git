@@ -1,6 +1,7 @@
 'use strict';
 const core = require('./core');
 const worktrees = require('./worktrees');
+const hotfix = require('./hotfix');
 
 function worktreeCommands(vscode, output, options = {}) {
   async function openView(view) {
@@ -42,7 +43,31 @@ function worktreeCommands(vscode, output, options = {}) {
     }
     await openView(await worktrees.buildMetadataView(ctx, results, options));
   }
-  async function openWorktreeView(ctx) { await openView(await worktrees.buildMetadataView(ctx, [], options)); }
-  return { createWorktree, splitWorktrees, openWorktreeView };
+  async function createHotfix(ctx) {
+    const releases = await hotfix.listReleases(ctx);
+    if (!releases.length) throw new Error('Локальные релизные теги не найдены. Получите теги из GitLab через панель Git и повторите команду.');
+    const selected = await vscode.window.showQuickPick(releases.map(release => ({ label: release.tag, description: release.commit.slice(0, 10), detail: release.createdAt, release })), {
+      title: 'Выберите тег версии, установленной в рабочей базе организации', placeHolder: 'Hotfix будет создан из полного снимка этого релиза'
+    });
+    if (!selected) return;
+    const branch = await vscode.window.showInputBox({ title: `Hotfix от ${selected.release.tag}`,
+      value: `hotfix/${worktrees.slug(selected.release.tag)}-${worktrees.slug(ctx.label)}`,
+      prompt: 'Новая ветка и полная рабочая папка релиза. Незакоммиченные правки исходной папки не переносятся.',
+      validateInput: async value => {
+        if (!value.startsWith('hotfix/')) return 'Используйте имя hotfix/<задача>';
+        try { if ((await core.git(ctx.repo, ['check-ref-format', '--branch', value], ctx.executable)).trim() !== value) return 'Укажите буквальное имя ветки'; }
+        catch { return 'Некорректное имя ветки'; }
+      }
+    });
+    if (!branch) return;
+    const result = await hotfix.createHotfixWorktree(ctx, selected.release.tag, branch, { ...options, expectedCommit: selected.release.commit });
+    output.appendLine(`Hotfix: ${result.branch}\nТег: ${result.tag}\nКоммит: ${result.baseCommit}\n${result.repo}`);
+    await openView({ path: result.repo });
+  }
+  async function openWorktreeView(ctx) {
+    if (await hotfix.hotfixMetadata(ctx)) return openView({ path: ctx.repo });
+    await openView(await worktrees.buildMetadataView(ctx, [], options));
+  }
+  return { createWorktree, splitWorktrees, openWorktreeView, createHotfix };
 }
 module.exports = { worktreeCommands };

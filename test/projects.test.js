@@ -13,7 +13,7 @@ test('menu contributions are gated so an unloaded legacy build cannot duplicate 
   assert.ok(manifest.activationEvents.includes('onStartupFinished'));
   assert.match(manifest.contributes.menus['view/item/context'][0].when, /oneCGit.menuEnabled/);
   assert.ok(manifest.contributes.menus['oneCGit.team'].every(item => item.when === 'oneCGit.menuEnabled'));
-  assert.equal(new Set(manifest.contributes.menus['oneCGit.team'].map(item => item.command)).size, 14);
+  assert.equal(new Set(manifest.contributes.menus['oneCGit.team'].map(item => item.command)).size, 15);
   assert.ok(manifest.contributes.menus['oneCGit.team'].some(item => item.command === 'oneCGit.publishBranch'));
 });
 

@@ -129,7 +129,7 @@ test('bundled stdio MCP works with the official SDK client end to end', async t 
   await client.connect(transport);
   t.after(() => client.close());
   const list = await client.listTools();
-  assert.equal(list.tools.length, 18);
+  assert.equal(list.tools.length, 20);
   assert.equal(list.tools.find(tool => tool.name === 'one_c_git_projects').annotations.readOnlyHint, true);
   assert.equal(list.tools.find(tool => tool.name === 'one_c_git_commit').annotations.readOnlyHint, false);
   const status = await client.callTool({ name: 'one_c_git_status', arguments: { projectId } });

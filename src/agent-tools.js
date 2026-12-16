@@ -13,6 +13,8 @@ const specs = [
   ['history', 'Последние коммиты выбранного проекта.', { ...project, limit: z.number().int().min(1).max(100).default(40) }, true],
   ['branches', 'Локальные ветки и рабочие папки, в которых они заняты.', project, true],
   ['worktrees', 'Рабочие папки общего Git-репозитория.', project, true],
+  ['releases', 'До 200 локальных релизных тегов с точными коммитами. При отсутствии тега сначала получите его через Git.', project, true],
+  ['create_hotfix', 'Новая hotfix-ветка и полный worktree выбранного релизного тега. Никаких изменений из текущей ветки; окно не открывается.', { ...mutation, tag: branch, expectedTagCommit: z.string().regex(/^[a-f0-9]{40,64}$/), branch }, false],
   ['commit', 'Зафиксировать текущие изменения только выбранного проекта. Чужой индекс сохраняется.', { ...mutation, message: z.string().trim().min(1).max(4096) }, false],
   ['create_branch', 'Создать ветку и переключить выбранную рабочую папку. Нужен чистый каталог.', { ...mutation, branch }, false],
   ['checkout', 'Переключить выбранную рабочую папку на существующую локальную ветку. Нужен чистый каталог.', { ...mutation, branch }, false],
